@@ -15,9 +15,11 @@ import type { Patient } from '../types';
 type Props = {
   patient: Patient | null;
   onClose: () => void;
+  /** Called only once the profile is actually gone — not on cancel. */
+  onDeleted?: (patient: Patient) => void;
 };
 
-export const DeletePatientModal = ({ patient, onClose }: Props) => {
+export const DeletePatientModal = ({ patient, onClose, onDeleted }: Props) => {
   const remove = useDeletePatient();
 
   const close = () => {
@@ -32,6 +34,7 @@ export const DeletePatientModal = ({ patient, onClose }: Props) => {
 
     try {
       await remove.mutateAsync(patient);
+      onDeleted?.(patient);
       close();
     } catch {
       // Surfaced by the alert below.

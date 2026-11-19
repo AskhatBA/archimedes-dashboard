@@ -56,3 +56,25 @@ export type PatientFormValues = {
   patronymic: string;
   iin: string;
 };
+
+/** One policy as the insurer's `/v3/client/programs` lists it — passed through as is. */
+export type InsuranceProgram = {
+  id: string;
+  code: string;
+  title: string;
+  /** The insurer's own status text, not an enum of ours. */
+  status: string;
+  cardNo: string;
+  dateStart: string;
+  dateEnd: string;
+  /** The programme that carries the patient's medical account (медсчёт). */
+  isMedAccount: boolean;
+};
+
+export type PatientInsuranceProgramsResponse = {
+  success: boolean;
+  /** `false` — the insurer does not know this IIN at all, so there is no policy. */
+  isInsured: boolean;
+  beneficiaryId: string | null;
+  programs: InsuranceProgram[];
+};

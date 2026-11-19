@@ -15,56 +15,25 @@ import {
   IconPencil,
   IconTrash,
 } from '@tabler/icons-react';
-import dayjs from 'dayjs';
 import {
   PATIENT_GENDER_COLORS,
+  age,
+  formatBirthDate,
   formatPhone,
   genderLabel,
+  initials,
   isKnownGender,
 } from '../constants';
 import type { Patient } from '../types';
 
 type Props = {
   items: Patient[];
+  onOpen: (patient: Patient) => void;
   onEdit: (patient: Patient) => void;
   onDelete: (patient: Patient) => void;
 };
 
-/** `Иванов Иван` -> `ИИ`. Falls back to a single letter for one-word names. */
-const initials = (fullName: string) =>
-  fullName
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? '')
-    .join('');
-
-const YEAR_FORMS = ['год', 'года', 'лет'] as const;
-
-/** Russian needs three forms: 21 год, 22 года, 25 лет. */
-const yearsLabel = (years: number) => {
-  const mod100 = years % 100;
-  const mod10 = years % 10;
-  if (mod100 >= 11 && mod100 <= 14) return YEAR_FORMS[2];
-  if (mod10 === 1) return YEAR_FORMS[0];
-  if (mod10 >= 2 && mod10 <= 4) return YEAR_FORMS[1];
-  return YEAR_FORMS[2];
-};
-
-const age = (birthDate: string) => {
-  const date = dayjs(birthDate);
-  if (!date.isValid()) return null;
-
-  const years = dayjs().diff(date, 'year');
-  return `${years} ${yearsLabel(years)}`;
-};
-
-const formatBirthDate = (birthDate: string) => {
-  const date = dayjs(birthDate);
-  return date.isValid() ? date.format('D MMM YYYY') : birthDate;
-};
-
-export const PatientsTable = ({ items, onEdit, onDelete }: Props) => (
+export const PatientsTable = ({ items, onOpen, onEdit, onDelete }: Props) => (
   <ScrollArea>
     <Table verticalSpacing="sm" highlightOnHover miw={980}>
       <Table.Thead>
@@ -81,7 +50,11 @@ export const PatientsTable = ({ items, onEdit, onDelete }: Props) => (
       </Table.Thead>
       <Table.Tbody>
         {items.map((patient) => (
-          <Table.Tr key={patient.id}>
+          <Table.Tr
+            key={patient.id}
+            style={{ cursor: 'pointer' }}
+            onClick={() => onOpen(patient)}
+          >
             <Table.Td>
               <Group gap="sm" wrap="nowrap">
                 <Avatar
@@ -152,7 +125,11 @@ export const PatientsTable = ({ items, onEdit, onDelete }: Props) => (
                   <ActionIcon
                     variant="subtle"
                     color="violet"
-                    onClick={() => onEdit(patient)}
+                    onClick={(event) => {
+                      // The row itself opens the card; the action must not do both.
+                      event.stopPropagation();
+                      onEdit(patient);
+                    }}
                     aria-label="Редактировать"
                   >
                     <IconPencil size={16} />
@@ -162,7 +139,10 @@ export const PatientsTable = ({ items, onEdit, onDelete }: Props) => (
                   <ActionIcon
                     variant="subtle"
                     color="red"
-                    onClick={() => onDelete(patient)}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onDelete(patient);
+                    }}
                     aria-label="Удалить профиль"
                   >
                     <IconTrash size={16} />

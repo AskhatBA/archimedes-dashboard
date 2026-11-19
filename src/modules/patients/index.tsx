@@ -13,6 +13,7 @@ import { useDebouncedValue } from '@mantine/hooks';
 import { IconAlertTriangle, IconMoodEmpty } from '@tabler/icons-react';
 import { PATIENT_PAGE_SIZE } from './constants';
 import { DeletePatientModal } from './components/delete-patient-modal';
+import { PatientCardDrawer } from './components/patient-card-drawer';
 import { PatientFormDrawer } from './components/patient-form-drawer';
 import { PatientsFilters } from './components/patients-filters';
 import { PatientsTable } from './components/patients-table';
@@ -35,6 +36,9 @@ export const Patients = () => {
   const [editing, setEditing] = useState<Patient | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [deleting, setDeleting] = useState<Patient | null>(null);
+  // Same close-animation reason as `editing`: the row stays after the drawer shuts.
+  const [viewing, setViewing] = useState<Patient | null>(null);
+  const [cardOpen, setCardOpen] = useState(false);
   // Typing must not fire a request per keystroke, so the query reads the debounced
   // value rather than the raw input.
   const [debouncedSearch] = useDebouncedValue(searchInput, 350);
@@ -42,6 +46,17 @@ export const Patients = () => {
     ...filters,
     search: debouncedSearch.trim(),
   });
+
+  // The card shows the row as the listing has it *now*, so an edit made from the card
+  // shows up in it once the listing refetches. A row that left the current page keeps
+  // the snapshot it was opened with.
+  const cardPatient =
+    (viewing && data?.items.find((item) => item.id === viewing.id)) || viewing;
+
+  const openCard = (patient: Patient) => {
+    setViewing(patient);
+    setCardOpen(true);
+  };
 
   const patch = (next: Partial<FilterState>) =>
     setFilters((prev) => ({ ...prev, ...next }));
@@ -120,6 +135,7 @@ export const Patients = () => {
           <Stack gap="md" style={{ opacity: isFetching ? 0.6 : 1 }}>
             <PatientsTable
               items={data.items}
+              onOpen={openCard}
               onEdit={openEdit}
               onDelete={setDeleting}
             />
@@ -141,12 +157,26 @@ export const Patients = () => {
         )}
       </Stack>
 
+      <PatientCardDrawer
+        opened={cardOpen}
+        patient={cardPatient}
+        onClose={() => setCardOpen(false)}
+        onEdit={openEdit}
+        onDelete={setDeleting}
+      />
+      {/* Rendered after the card, so editing from it opens on top of it. */}
       <PatientFormDrawer
         opened={formOpen}
         patient={editing}
         onClose={() => setFormOpen(false)}
       />
-      <DeletePatientModal patient={deleting} onClose={() => setDeleting(null)} />
+      <DeletePatientModal
+        patient={deleting}
+        onClose={() => setDeleting(null)}
+        onDeleted={(patient) => {
+          if (viewing?.id === patient.id) setCardOpen(false);
+        }}
+      />
     </Card>
   );
 };

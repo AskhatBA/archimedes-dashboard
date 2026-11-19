@@ -8,6 +8,7 @@ import { axiosInstance } from '@/api';
 import type {
   Patient,
   PatientFilters,
+  PatientInsuranceProgramsResponse,
   PatientListResponse,
   PatientResponse,
   PatientUpdatePayload,
@@ -38,6 +39,24 @@ export const usePatients = (filters: PatientFilters) =>
     // Without this the table empties out on every page/filter change and the layout
     // jumps; keeping the previous page visible makes paging feel instant.
     placeholderData: keepPreviousData,
+  });
+
+/**
+ * The patient's policies, read live from the insurer by the backend. Keyed under
+ * `['patients']` on purpose: an edited IIN belongs to another person at the insurer, so
+ * the same invalidation that refreshes the table must drop these too.
+ */
+export const usePatientInsurancePrograms = (patientId: string | null) =>
+  useQuery({
+    queryKey: ['patients', patientId, 'insurance-programs'],
+    queryFn: async () => {
+      const { data } = await axiosInstance.get<PatientInsuranceProgramsResponse>(
+        `/patient/admin/patients/${patientId}/insurance-programs`,
+      );
+
+      return data;
+    },
+    enabled: Boolean(patientId),
   });
 
 /**

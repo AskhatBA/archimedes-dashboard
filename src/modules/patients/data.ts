@@ -42,3 +42,26 @@ export const resolvePatientErrorMessage = (error: unknown): string => {
 
   return (code && PATIENT_ERROR_MESSAGES[code]) || DEFAULT_MESSAGE;
 };
+
+/** Reading the patient's policies goes to the insurer through the backend. */
+export const resolveInsuranceErrorMessage = (error: unknown): string => {
+  if (!isAxiosError(error)) {
+    return 'Не удалось получить страховки.';
+  }
+
+  if (!error.response) {
+    return 'Сервер недоступен. Проверьте подключение.';
+  }
+
+  const code = (error.response.data as { message?: string } | undefined)?.message;
+
+  if (code === 'INSURANCE_UNAVAILABLE') {
+    return 'Страховая сейчас не отвечает — попробуйте позже.';
+  }
+
+  if (code === 'PATIENT_PROFILE_NOT_FOUND') {
+    return PATIENT_ERROR_MESSAGES.PATIENT_PROFILE_NOT_FOUND;
+  }
+
+  return 'Не удалось получить страховки.';
+};

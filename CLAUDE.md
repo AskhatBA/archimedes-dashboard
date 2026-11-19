@@ -159,6 +159,16 @@ separately.
   payments, orders — stays, and the person can sign in and fill in a profile again; the
   delete modal says so, because "удалить пациента" otherwise reads as deleting the account.
 
+- Clicking a row opens the **patient card** (`PatientCardDrawer`): the profile as stored,
+  edit/delete buttons, and every policy the insurer holds for the patient, read live from
+  `GET /patient/admin/patients/:id/insurance-programs` (the insurer's `/v3/client/programs`).
+  That query is keyed under `['patients', id, 'insurance-programs']`, so an IIN edit — which
+  makes it another person at the insurer — drops it with the rest of `['patients']`.
+  `isInsured: false` is the insurer not knowing the IIN (no policy), while a 502
+  `INSURANCE_UNAVAILABLE` is an outage and is shown as an error with a retry, never as "нет
+  страховки". "Действует / Истёк" is judged from the policy dates; the insurer's own
+  `status` is free text and is shown beside it as is.
+
 ### Medical-account module
 
 `src/modules/med-account` is both halves of the "медсчёт" feature behind one segmented
