@@ -65,6 +65,7 @@ const navItems: NavItem[] = [
   { label: 'Возмещения', icon: IconCash, to: '/refunds' },
   { label: 'Попытки входа', icon: IconShieldLock, to: '/auth-attempts' },
   { label: 'Логи', icon: IconListSearch, to: '/logs' },
+  { label: 'Мониторинг', icon: IconActivityHeartbeat, to: '/monitoring' },
 ];
 
 export const DashboardShell = ({ title, subtitle, children }: Props) => {

@@ -1,6 +1,7 @@
 import { Center, Loader, Stack, Text } from '@mantine/core';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { OverviewScreen } from '@/screens/overview';
+import { MonitoringScreen } from '@/screens/monitoring';
 import { AppointmentsScreen } from '@/screens/appointments';
 import { AuthAttemptsScreen } from '@/screens/auth-attempts';
 import { CheckupsScreen } from '@/screens/checkups';
@@ -117,6 +118,7 @@ export const AppRouter = () => (
         </Protected>
       }
     />
+    <Route path="/monitoring" element={<Protected><MonitoringScreen /></Protected>} />
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes>
 );
