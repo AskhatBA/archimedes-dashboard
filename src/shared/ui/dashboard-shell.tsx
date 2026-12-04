@@ -25,6 +25,7 @@ import {
   IconCash,
   IconClipboardHeart,
   IconChevronDown,
+  IconCreditCard,
   IconLayoutDashboard,
   IconLogout,
   IconListSearch,
@@ -38,8 +39,9 @@ import {
   IconWallet,
 } from '@tabler/icons-react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useOutletContext } from 'react-router-dom';
 import { useAuthStore } from '@/shared/lib';
+import type { AdminUser } from '@/shared/lib';
 
 type Props = {
   title: string;
@@ -53,6 +55,7 @@ type NavItem = {
   /** Items without a `to` are not built yet — they render disabled rather than 404. */
   to?: string;
   badge?: string;
+  availableToAccountant?: boolean;
 };
 
 const navItems: NavItem[] = [
@@ -62,6 +65,12 @@ const navItems: NavItem[] = [
   { label: 'Чек-апы', icon: IconClipboardHeart, to: '/checkups' },
   { label: 'Платные программы', icon: IconShoppingCart, to: '/program-orders' },
   { label: 'Медсчёт', icon: IconWallet, to: '/med-account' },
+  {
+    label: 'История оплат',
+    icon: IconCreditCard,
+    to: '/payments',
+    availableToAccountant: true,
+  },
   { label: 'Возмещения', icon: IconCash, to: '/refunds' },
   { label: 'Попытки входа', icon: IconShieldLock, to: '/auth-attempts' },
   { label: 'Логи', icon: IconListSearch, to: '/logs' },
@@ -72,12 +81,13 @@ export const DashboardShell = ({ title, subtitle, children }: Props) => {
   const [opened, { toggle }] = useDisclosure();
   const { colorScheme, toggleColorScheme } = useMantineColorScheme();
   const logout = useAuthStore((s) => s.logout);
-  const user = useAuthStore((s) => s.user);
+  const user = useOutletContext<AdminUser>();
+  const isAccountant = user.role === 'ACCOUNTANT';
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { pathname } = useLocation();
 
-  const email = user?.email ?? '';
+  const email = user.email ?? '';
   // Two letters from the local part of the email, e.g. admin@… -> AD.
   const initials = (email.slice(0, 2) || 'AD').toUpperCase();
 
@@ -131,13 +141,15 @@ export const DashboardShell = ({ title, subtitle, children }: Props) => {
             </Group>
           </Group>
           <Group gap="sm">
-            <TextInput
-              placeholder="Поиск пациентов, врачей…"
-              leftSection={<IconSearch size={16} />}
-              w={280}
-              visibleFrom="md"
-              radius="md"
-            />
+            {!isAccountant && (
+              <TextInput
+                placeholder="Поиск пациентов, врачей…"
+                leftSection={<IconSearch size={16} />}
+                w={280}
+                visibleFrom="md"
+                radius="md"
+              />
+            )}
             <Tooltip label="Сменить тему">
               <ActionIcon
                 variant="default"
@@ -153,16 +165,18 @@ export const DashboardShell = ({ title, subtitle, children }: Props) => {
                 )}
               </ActionIcon>
             </Tooltip>
-            <Tooltip label="Уведомления">
-              <ActionIcon
-                variant="default"
-                size="lg"
-                radius="md"
-                aria-label="Уведомления"
-              >
-                <IconBell size={18} />
-              </ActionIcon>
-            </Tooltip>
+            {!isAccountant && (
+              <Tooltip label="Уведомления">
+                <ActionIcon
+                  variant="default"
+                  size="lg"
+                  radius="md"
+                  aria-label="Уведомления"
+                >
+                  <IconBell size={18} />
+                </ActionIcon>
+              </Tooltip>
+            )}
             <Menu shadow="md" width={200} position="bottom-end">
               <Menu.Target>
                 <Group gap={8} style={{ cursor: 'pointer' }}>
@@ -171,7 +185,7 @@ export const DashboardShell = ({ title, subtitle, children }: Props) => {
                   </Avatar>
                   <Stack gap={0} visibleFrom="sm">
                     <Text size="sm" fw={600} lh={1}>
-                      Админ
+                      {isAccountant ? 'Бухгалтер' : 'Админ'}
                     </Text>
                     <Text size="xs" c="dimmed">
                       {email}
@@ -181,10 +195,14 @@ export const DashboardShell = ({ title, subtitle, children }: Props) => {
                 </Group>
               </Menu.Target>
               <Menu.Dropdown>
-                <Menu.Item leftSection={<IconSettings size={14} />}>
-                  Настройки
-                </Menu.Item>
-                <Menu.Divider />
+                {!isAccountant && (
+                  <>
+                    <Menu.Item leftSection={<IconSettings size={14} />}>
+                      Настройки
+                    </Menu.Item>
+                    <Menu.Divider />
+                  </>
+                )}
                 <Menu.Item
                   color="red"
                   leftSection={<IconLogout size={14} />}
@@ -201,7 +219,7 @@ export const DashboardShell = ({ title, subtitle, children }: Props) => {
       <AppShell.Navbar p="md">
         <AppShell.Section grow component={ScrollArea}>
           <Stack gap={4}>
-            {navItems.map((item) => (
+            {navItems.filter((item) => !isAccountant || item.availableToAccountant).map((item) => (
               <NavLink
                 key={item.label}
                 active={item.to === pathname}

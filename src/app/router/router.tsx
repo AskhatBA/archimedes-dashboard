@@ -1,5 +1,5 @@
 import { Center, Loader, Stack, Text } from '@mantine/core';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import { OverviewScreen } from '@/screens/overview';
 import { MonitoringScreen } from '@/screens/monitoring';
 import { AppointmentsScreen } from '@/screens/appointments';
@@ -10,18 +10,14 @@ import { MedAccountScreen } from '@/screens/med-account';
 import { PatientsScreen } from '@/screens/patients';
 import { ProgramOrdersScreen } from '@/screens/program-orders';
 import { PaymentScreen } from '@/screens/payment';
+import { PaymentsScreen } from '@/screens/payments';
 import { RefundsScreen } from '@/screens/refunds';
 import { PaymentResultScreen } from '@/screens/payment-result';
 import { SignInScreen } from '@/screens/sign-in';
 import { useAdminSession } from '@/modules/auth';
 
-/**
- * Gates a route on a *verified* admin session. The stored token alone is not
- * enough — it is re-checked against `/auth/admin/me`, which only an ADMIN
- * account passes, so a token from the mobile app never reaches the dashboard.
- */
-const Protected = ({ children }: { children: React.ReactNode }) => {
-  const { isAuthenticated, isChecking } = useAdminSession();
+const Protected = ({ allowAccountant = false }: { allowAccountant?: boolean }) => {
+  const { user, isAuthenticated, isChecking } = useAdminSession();
 
   if (isChecking) {
     return (
@@ -36,7 +32,15 @@ const Protected = ({ children }: { children: React.ReactNode }) => {
     );
   }
 
-  return isAuthenticated ? <>{children}</> : <Navigate to="/sign-in" replace />;
+  if (!isAuthenticated || !user) {
+    return <Navigate to="/sign-in" replace />;
+  }
+
+  if (user.role === 'ACCOUNTANT' && !allowAccountant) {
+    return <Navigate to="/payments" replace />;
+  }
+
+  return <Outlet context={user} />;
 };
 
 export const AppRouter = () => (
@@ -46,79 +50,21 @@ export const AppRouter = () => (
     {/* FreedomPay sends the payer back here with pg_order_id in the query string. */}
     <Route path="/payment/success" element={<PaymentResultScreen outcome="success" />} />
     <Route path="/payment/failure" element={<PaymentResultScreen outcome="failure" />} />
-    <Route
-      path="/"
-      element={
-        <Protected>
-          <OverviewScreen />
-        </Protected>
-      }
-    />
-    <Route
-      path="/patients"
-      element={
-        <Protected>
-          <PatientsScreen />
-        </Protected>
-      }
-    />
-    <Route
-      path="/appointments"
-      element={
-        <Protected>
-          <AppointmentsScreen />
-        </Protected>
-      }
-    />
-    <Route
-      path="/checkups"
-      element={
-        <Protected>
-          <CheckupsScreen />
-        </Protected>
-      }
-    />
-    <Route
-      path="/med-account"
-      element={
-        <Protected>
-          <MedAccountScreen />
-        </Protected>
-      }
-    />
-    <Route
-      path="/program-orders"
-      element={
-        <Protected>
-          <ProgramOrdersScreen />
-        </Protected>
-      }
-    />
-    <Route
-      path="/refunds"
-      element={
-        <Protected>
-          <RefundsScreen />
-        </Protected>
-      }
-    />
-    <Route
-      path="/auth-attempts"
-      element={
-        <Protected>
-          <AuthAttemptsScreen />
-        </Protected>
-      }
-    />
-    <Route
-      path="/logs"
-      element={
-        <Protected>
-          <LogsScreen />
-        </Protected>
-      }
-    />
-    <Route path="/monitoring" element={<Protected><MonitoringScreen /></Protected>} />
+    <Route element={<Protected />}>
+      <Route path="/" element={<OverviewScreen />} />
+      <Route path="/patients" element={<PatientsScreen />} />
+      <Route path="/appointments" element={<AppointmentsScreen />} />
+      <Route path="/checkups" element={<CheckupsScreen />} />
+      <Route path="/med-account" element={<MedAccountScreen />} />
+      <Route path="/program-orders" element={<ProgramOrdersScreen />} />
+      <Route path="/refunds" element={<RefundsScreen />} />
+      <Route path="/auth-attempts" element={<AuthAttemptsScreen />} />
+      <Route path="/logs" element={<LogsScreen />} />
+      <Route path="/monitoring" element={<MonitoringScreen />} />
+    </Route>
+    <Route element={<Protected allowAccountant />}>
+      <Route path="/payments" element={<PaymentsScreen />} />
+    </Route>
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes>
 );

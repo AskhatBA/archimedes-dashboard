@@ -4,7 +4,7 @@ import { persist } from 'zustand/middleware';
 export type AdminUser = {
   id: string;
   email: string | null;
-  role: string;
+  role: 'ADMIN' | 'ACCOUNTANT';
 };
 
 type Session = {

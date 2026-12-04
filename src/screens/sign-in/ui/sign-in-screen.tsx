@@ -49,7 +49,7 @@ export const SignInScreen = () => {
           <Stack gap={4}>
             <Title order={3}>Вход</Title>
             <Text size="sm" c="dimmed">
-              Панель администратора. Доступ только по служебной учётной записи.
+              Войдите с помощью служебной учётной записи.
             </Text>
           </Stack>
           <SignInForm />

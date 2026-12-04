@@ -6,14 +6,7 @@ import type { AdminMeResponse } from '../types';
 
 export const ADMIN_SESSION_QUERY_KEY = ['auth', 'admin-me'] as const;
 
-/**
- * Asks the backend whether the stored token still belongs to an admin.
- *
- * A token sitting in localStorage only proves that *someone* signed in
- * somewhere — `/auth/admin/me` is gated on the ADMIN role, so this is what
- * keeps a patient's mobile token from opening the dashboard by being pasted
- * into storage.
- */
+/** Verifies the stored token and reads the current staff role from the backend. */
 export const useAdminSession = () => {
   const token = useAuthStore((s) => s.token);
   const logout = useAuthStore((s) => s.logout);
@@ -40,6 +33,7 @@ export const useAdminSession = () => {
   return {
     user: query.data ?? null,
     isChecking: !!token && query.isPending,
-    isAuthenticated: !!token && !!query.data,
+    isAuthenticated: !!token && !query.isError &&
+      (query.data?.role === 'ADMIN' || query.data?.role === 'ACCOUNTANT'),
   };
 };

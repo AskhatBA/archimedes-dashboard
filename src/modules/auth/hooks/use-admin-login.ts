@@ -18,6 +18,7 @@ export const useAdminLogin = () => {
       return data;
     },
     onSuccess: ({ accessToken, refreshToken, user }) => {
+      queryClient.clear();
       setSession({ accessToken, refreshToken, user });
       // Seed the session probe with the user we just got, so landing on the
       // dashboard does not flash a "checking session" screen.
