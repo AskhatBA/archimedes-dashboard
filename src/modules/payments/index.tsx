@@ -1,13 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Alert,
   Button,
   Card,
   Center,
-  Checkbox,
   Grid,
   Group,
   Pagination,
+  SegmentedControl,
   Select,
   Skeleton,
   Stack,
@@ -15,52 +15,74 @@ import {
   TextInput,
 } from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
-import { IconAlertTriangle, IconDownload, IconSearch } from '@tabler/icons-react';
+import { IconAlertTriangle, IconSearch } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { axiosInstance } from '@/api';
+import { ExcelExportButton } from './components/excel-export-button';
 import { PaymentsTable } from './components/payments-table';
 import { PAYMENT_PURPOSE_LABELS, PAYMENT_STATUSES } from './constants';
-import type { PaymentHistory, PaymentPurpose, PaymentStatus } from './types';
+import type { Branch, PaymentHistory, PaymentPurpose, PaymentStatus } from './types';
 
-const allPurposes = Object.keys(PAYMENT_PURPOSE_LABELS) as PaymentPurpose[];
+const purposeOptions = (Object.keys(PAYMENT_PURPOSE_LABELS) as PaymentPurpose[]).map((value) => ({
+  value,
+  label: PAYMENT_PURPOSE_LABELS[value],
+}));
 
 const statusOptions = Object.entries(PAYMENT_STATUSES).map(([value, { label }]) => ({
   value,
   label,
 }));
 
-const defaultFilters = { purposes: allPurposes, search: '', status: null, dateFrom: '', dateTo: '' };
+const defaultFilters = { search: '', status: null, branchId: null, dateFrom: '', dateTo: '' };
 const PAGE_SIZE = 25;
 const formatCount = new Intl.NumberFormat('ru-KZ');
 
 export const Payments = () => {
+  const [purpose, setPurpose] = useState<PaymentPurpose>('APPOINTMENT');
   const [filters, setFilters] = useState<{
-    purposes: PaymentPurpose[];
     search: string;
     status: PaymentStatus | null;
+    branchId: string | null;
     dateFrom: string;
     dateTo: string;
   }>(defaultFilters);
   const [page, setPage] = useState(1);
   const [search] = useDebouncedValue(filters.search.trim(), 300);
   const invalidRange = !!filters.dateFrom && !!filters.dateTo && filters.dateFrom > filters.dateTo;
-  const hasPurposes = filters.purposes.length > 0;
   const searchReady = filters.search.trim() === search;
-  const hasFilters = filters.purposes.length !== allPurposes.length ||
-    Boolean(filters.search || filters.status || filters.dateFrom || filters.dateTo);
+  const isAppointment = purpose === 'APPOINTMENT';
+  const branchId = isAppointment ? filters.branchId : null;
+  const hasFilters = Boolean(filters.search || filters.status || branchId || filters.dateFrom || filters.dateTo);
   const filterParams = {
-    purpose: filters.purposes.join(','),
+    purpose,
     status: filters.status ?? undefined,
+    branchId: branchId ?? undefined,
     search: search || undefined,
     dateFrom: filters.dateFrom || undefined,
     dateTo: filters.dateTo || undefined,
   };
   const params = { ...filterParams, page, limit: PAGE_SIZE };
 
+  // Branches come from MIS; the list rarely changes, and only appointments are filtered by it.
+  const branches = useQuery({
+    queryKey: ['mis-branches'],
+    enabled: isAppointment,
+    staleTime: 10 * 60_000,
+    queryFn: async ({ signal }) => {
+      const { data } = await axiosInstance.get<{ branches: Branch[] }>('/mis/branches', { signal });
+      return data.branches;
+    },
+  });
+  const branchOptions = (branches.data ?? []).map(({ id, name, address }) => ({
+    value: id,
+    label: address ? `${name} · ${address}` : name,
+  }));
+  const branchesById = new Map((branches.data ?? []).map((branch) => [branch.id, branch]));
+
   const history = useQuery({
     queryKey: ['accounting-payments', params],
-    enabled: hasPurposes && !invalidRange && searchReady,
+    enabled: !invalidRange && searchReady,
     queryFn: async ({ signal }) => {
       const { data } = await axiosInstance.get<PaymentHistory>('/payment/admin/history', {
         params,
@@ -70,7 +92,16 @@ export const Payments = () => {
     },
   });
 
+  const [justDownloaded, setJustDownloaded] = useState(false);
+  useEffect(() => {
+    if (!justDownloaded) return;
+    const timer = window.setTimeout(() => setJustDownloaded(false), 2500);
+    return () => window.clearTimeout(timer);
+  }, [justDownloaded]);
+
   const excel = useMutation({
+    onMutate: () => setJustDownloaded(false),
+    onSuccess: () => setJustDownloaded(true),
     mutationFn: async () => {
       const { data } = await axiosInstance.get<Blob>('/payment/admin/history/export', {
         params: filterParams,
@@ -82,7 +113,7 @@ export const Payments = () => {
       const url = URL.createObjectURL(data);
       const link = document.createElement('a');
       link.href = url;
-      link.download = 'История оплат.xlsx';
+      link.download = `История оплат — ${PAYMENT_PURPOSE_LABELS[purpose]}.xlsx`;
       document.body.append(link);
       link.click();
       link.remove();
@@ -96,22 +127,54 @@ export const Payments = () => {
     setPage(1);
   };
 
-  const showLoading = hasPurposes && !invalidRange && (history.isPending || !searchReady);
+  const changePurpose = (next: PaymentPurpose) => {
+    setPurpose(next);
+    setPage(1);
+    excel.reset();
+  };
+
+  const showLoading = !invalidRange && (history.isPending || !searchReady);
 
   return (
     <Card withBorder radius="lg" padding="md">
       <Stack gap="md">
-        <Checkbox.Group
-          label="Виды оплаты"
-          value={filters.purposes}
-          onChange={(values) => updateFilters({ purposes: allPurposes.filter((purpose) => values.includes(purpose)) })}
-        >
-          <Group gap="md" mt={8}>
-            {allPurposes.map((purpose) => (
-              <Checkbox key={purpose} value={purpose} label={PAYMENT_PURPOSE_LABELS[purpose]} color="violet" />
-            ))}
+        <Group justify="space-between" align="flex-start" gap="sm" wrap="nowrap">
+          <Group gap="sm" align="flex-end" wrap="wrap" style={{ flex: 1, minWidth: 0 }}>
+            <SegmentedControl
+              aria-label="Вид оплаты"
+              data={purposeOptions}
+              value={purpose}
+              onChange={(value) => changePurpose(value as PaymentPurpose)}
+              color="violet"
+              radius="md"
+            />
+            {isAppointment && (
+              <Select
+                aria-label="Филиал"
+                placeholder={branches.isError ? 'Не удалось загрузить филиалы' : 'Все филиалы'}
+                data={branchOptions}
+                value={branchId}
+                onChange={(value) => updateFilters({ branchId: value })}
+                disabled={!branches.data}
+                error={branches.isError}
+                searchable
+                clearable
+                clearButtonProps={{ 'aria-label': 'Сбросить филиал' }}
+                nothingFoundMessage="Филиал не найден"
+                comboboxProps={{ width: 'max-content', position: 'bottom-start' }}
+                w={{ base: '100%', xs: 320 }}
+              />
+            )}
           </Group>
-        </Checkbox.Group>
+          <ExcelExportButton
+            purposeLabel={PAYMENT_PURPOSE_LABELS[purpose]}
+            rows={showLoading || history.isError ? undefined : history.data?.total}
+            pending={excel.isPending}
+            done={justDownloaded}
+            disabled={invalidRange || !searchReady}
+            onClick={() => excel.mutate()}
+          />
+        </Group>
 
         <Grid gap="sm">
           <Grid.Col span={{ base: 12, xs: 6, xl: 3 }}>
@@ -162,17 +225,6 @@ export const Payments = () => {
                 Сбросить фильтры
               </Button>
             )}
-            <Button
-              variant="light"
-              color="violet"
-              size="compact-sm"
-              leftSection={<IconDownload size={16} />}
-              loading={excel.isPending}
-              disabled={!hasPurposes || invalidRange || !searchReady}
-              onClick={() => excel.mutate()}
-            >
-              Скачать Excel
-            </Button>
           </Group>
         </Group>
 
@@ -188,13 +240,7 @@ export const Payments = () => {
           </Stack>
         )}
 
-        {!hasPurposes && (
-          <Center mih={160}>
-            <Text size="sm" c="dimmed">Выберите хотя бы один вид оплаты</Text>
-          </Center>
-        )}
-
-        {hasPurposes && !invalidRange && !showLoading && history.isError && (
+        {!invalidRange && !showLoading && history.isError && (
           <Alert color="red" title="Не удалось загрузить историю оплат" icon={<IconAlertTriangle size={18} />}>
             <Button variant="light" color="red" size="compact-sm" onClick={() => void history.refetch()}>
               Повторить
@@ -202,10 +248,13 @@ export const Payments = () => {
           </Alert>
         )}
 
-        {hasPurposes && !invalidRange && !showLoading && !history.isError && history.data && (
+        {!invalidRange && !showLoading && !history.isError && history.data && (
           <>
             {history.data.items.length > 0 ? (
-              <PaymentsTable items={history.data.items} />
+              <PaymentsTable
+                items={history.data.items}
+                branches={isAppointment ? branchesById : undefined}
+              />
             ) : (
               <Center mih={160}>
                 <Text size="sm" c="dimmed">

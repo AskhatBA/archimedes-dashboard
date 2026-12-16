@@ -1,6 +1,6 @@
 import { Badge, Stack, Table, Text } from '@mantine/core';
-import { PAYMENT_PURPOSE_LABELS, PAYMENT_STATUSES } from '../constants';
-import type { Payment, PaymentRefund } from '../types';
+import { PAYMENT_STATUSES } from '../constants';
+import type { Branch, Payment, PaymentRefund } from '../types';
 
 const REFUND_LABELS: Record<PaymentRefund['status'], string> = {
   COMPLETED: 'Возвращено',
@@ -24,8 +24,28 @@ const dateFormat = new Intl.DateTimeFormat('ru-KZ', {
   minute: '2-digit',
 });
 
-export const PaymentsTable = ({ items }: { items: Payment[] }) => (
-  <Table.ScrollContainer minWidth={850} type="native" tabIndex={0} role="region" aria-label="Таблица платежей">
+const BranchCell = ({ branchId, branches }: { branchId: string | null; branches: ReadonlyMap<string, Branch> }) => {
+  if (!branchId) return <Text size="sm" c="dimmed">—</Text>;
+  const branch = branches.get(branchId);
+  // Until the MIS list loads (or if MIS is down) the id is all there is.
+  if (!branch) return <Text size="xs" c="dimmed">{branchId}</Text>;
+
+  return (
+    <Stack gap={2}>
+      <Text size="sm">{branch.name}</Text>
+      {branch.address && <Text size="xs" c="dimmed">{branch.address}</Text>}
+    </Stack>
+  );
+};
+
+type Props = {
+  items: Payment[];
+  /** MIS branches by id. Passed only for appointment payments, and adds the "Филиал" column. */
+  branches?: ReadonlyMap<string, Branch>;
+};
+
+export const PaymentsTable = ({ items, branches }: Props) => (
+  <Table.ScrollContainer minWidth={branches ? 1050 : 850} type="native" tabIndex={0} role="region" aria-label="Таблица платежей">
     <Table verticalSpacing="sm" highlightOnHover aria-label="История оплат">
       <Table.Thead>
         <Table.Tr>
@@ -34,6 +54,7 @@ export const PaymentsTable = ({ items }: { items: Payment[] }) => (
           <Table.Th scope="col">Статус</Table.Th>
           <Table.Th scope="col">Плательщик</Table.Th>
           <Table.Th scope="col">Назначение</Table.Th>
+          {branches && <Table.Th scope="col">Филиал</Table.Th>}
           <Table.Th scope="col">Идентификаторы</Table.Th>
         </Table.Tr>
       </Table.Thead>
@@ -67,11 +88,13 @@ export const PaymentsTable = ({ items }: { items: Payment[] }) => (
                 </Stack>
               </Table.Td>
               <Table.Td maw={280} style={{ overflowWrap: 'anywhere' }}>
-                <Stack gap={2}>
-                  <Text size="sm">{payment.description}</Text>
-                  <Text size="xs" c="dimmed">{PAYMENT_PURPOSE_LABELS[payment.purpose]}</Text>
-                </Stack>
+                <Text size="sm">{payment.description}</Text>
               </Table.Td>
+              {branches && (
+                <Table.Td maw={220} style={{ overflowWrap: 'anywhere' }}>
+                  <BranchCell branchId={payment.branchId} branches={branches} />
+                </Table.Td>
+              )}
               <Table.Td maw={240} style={{ overflowWrap: 'anywhere' }}>
                 <Stack gap={2}>
                   {payment.pgPaymentId && (

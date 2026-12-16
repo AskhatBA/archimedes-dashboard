@@ -1,8 +1,8 @@
 import type { PaymentPurpose, PaymentStatus } from './types';
 
 export const PAYMENT_PURPOSE_LABELS: Record<PaymentPurpose, string> = {
-  MED_ACCOUNT_TOPUP: 'Медсчёт',
   APPOINTMENT: 'Приёмы',
+  MED_ACCOUNT_TOPUP: 'Медсчёт',
   PAID_PROGRAM: 'Программы',
 };
 

@@ -15,10 +15,18 @@ export type Payment = {
   status: PaymentStatus;
   description: string;
   createdAt: string;
+  /** MIS branch of an `APPOINTMENT` payment; `null` for every other purpose. */
+  branchId: string | null;
   payerName: string | null;
   payerPhone: string;
   needsReview: boolean;
   refund: PaymentRefund | null;
+};
+
+export type Branch = {
+  id: string;
+  name: string;
+  address: string | null;
 };
 
 export type PaymentHistory = {
