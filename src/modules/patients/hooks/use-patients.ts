@@ -46,12 +46,14 @@ export const usePatients = (filters: PatientFilters) =>
  * `['patients']` on purpose: an edited IIN belongs to another person at the insurer, so
  * the same invalidation that refreshes the table must drop these too.
  */
-export const usePatientInsurancePrograms = (patientId: string | null) =>
+export const usePatientInsurancePrograms = (patientId: string | null, ticketId?: number) =>
   useQuery({
-    queryKey: ['patients', patientId, 'insurance-programs'],
+    queryKey: ['patients', patientId, 'insurance-programs', ticketId],
     queryFn: async () => {
       const { data } = await axiosInstance.get<PatientInsuranceProgramsResponse>(
-        `/patient/admin/patients/${patientId}/insurance-programs`,
+        ticketId
+          ? `/support/tickets/${ticketId}/insurance`
+          : `/patient/admin/patients/${patientId}/insurance-programs`,
       );
 
       return data;

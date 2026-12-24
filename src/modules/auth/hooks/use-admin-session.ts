@@ -34,6 +34,7 @@ export const useAdminSession = () => {
     user: query.data ?? null,
     isChecking: !!token && query.isPending,
     isAuthenticated: !!token && !query.isError &&
-      (query.data?.role === 'ADMIN' || query.data?.role === 'ACCOUNTANT'),
+      (query.data?.role === 'ADMIN' || query.data?.role === 'ACCOUNTANT' ||
+        query.data?.role === 'SUPPORT_MANAGER'),
   };
 };

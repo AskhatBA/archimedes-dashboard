@@ -13,10 +13,11 @@ import { PaymentScreen } from '@/screens/payment';
 import { PaymentsScreen } from '@/screens/payments';
 import { RefundsScreen } from '@/screens/refunds';
 import { PaymentResultScreen } from '@/screens/payment-result';
+import { SupportScreen } from '@/screens/support';
 import { SignInScreen } from '@/screens/sign-in';
 import { useAdminSession } from '@/modules/auth';
 
-const Protected = ({ allowAccountant = false }: { allowAccountant?: boolean }) => {
+const Protected = ({ also }: { also?: 'ACCOUNTANT' | 'SUPPORT_MANAGER' }) => {
   const { user, isAuthenticated, isChecking } = useAdminSession();
 
   if (isChecking) {
@@ -36,7 +37,11 @@ const Protected = ({ allowAccountant = false }: { allowAccountant?: boolean }) =
     return <Navigate to="/sign-in" replace />;
   }
 
-  if (user.role === 'ACCOUNTANT' && !allowAccountant) {
+  if (user.role === 'SUPPORT_MANAGER' && also !== user.role) {
+    return <Navigate to="/support" replace />;
+  }
+
+  if (user.role === 'ACCOUNTANT' && also !== user.role) {
     return <Navigate to="/payments" replace />;
   }
 
@@ -62,7 +67,10 @@ export const AppRouter = () => (
       <Route path="/logs" element={<LogsScreen />} />
       <Route path="/monitoring" element={<MonitoringScreen />} />
     </Route>
-    <Route element={<Protected allowAccountant />}>
+    <Route element={<Protected also="SUPPORT_MANAGER" />}>
+      <Route path="/support" element={<SupportScreen />} />
+    </Route>
+    <Route element={<Protected also="ACCOUNTANT" />}>
       <Route path="/payments" element={<PaymentsScreen />} />
     </Route>
     <Route path="*" element={<Navigate to="/" replace />} />

@@ -27,6 +27,7 @@ import {
   IconChevronDown,
   IconCreditCard,
   IconLayoutDashboard,
+  IconHeadset,
   IconLogout,
   IconListSearch,
   IconMoonStars,
@@ -55,11 +56,12 @@ type NavItem = {
   /** Items without a `to` are not built yet — they render disabled rather than 404. */
   to?: string;
   badge?: string;
-  availableToAccountant?: boolean;
+  also?: 'ACCOUNTANT' | 'SUPPORT_MANAGER';
 };
 
 const navItems: NavItem[] = [
   { label: 'Обзор', icon: IconLayoutDashboard, to: '/' },
+  { label: 'Поддержка', icon: IconHeadset, to: '/support', also: 'SUPPORT_MANAGER' },
   { label: 'Пациенты', icon: IconUserHeart, to: '/patients' },
   { label: 'Приёмы', icon: IconCalendarStats, to: '/appointments' },
   { label: 'Чек-апы', icon: IconClipboardHeart, to: '/checkups' },
@@ -69,7 +71,7 @@ const navItems: NavItem[] = [
     label: 'История оплат',
     icon: IconCreditCard,
     to: '/payments',
-    availableToAccountant: true,
+    also: 'ACCOUNTANT',
   },
   { label: 'Возмещения', icon: IconCash, to: '/refunds' },
   { label: 'Попытки входа', icon: IconShieldLock, to: '/auth-attempts' },
@@ -82,7 +84,12 @@ export const DashboardShell = ({ title, subtitle, children }: Props) => {
   const { colorScheme, toggleColorScheme } = useMantineColorScheme();
   const logout = useAuthStore((s) => s.logout);
   const user = useOutletContext<AdminUser>();
-  const isAccountant = user.role === 'ACCOUNTANT';
+  const isAdmin = user.role === 'ADMIN';
+  const roleLabel = {
+    ADMIN: 'Админ',
+    ACCOUNTANT: 'Бухгалтер',
+    SUPPORT_MANAGER: 'Менеджер поддержки',
+  }[user.role];
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -141,7 +148,7 @@ export const DashboardShell = ({ title, subtitle, children }: Props) => {
             </Group>
           </Group>
           <Group gap="sm">
-            {!isAccountant && (
+            {isAdmin && (
               <TextInput
                 placeholder="Поиск пациентов, врачей…"
                 leftSection={<IconSearch size={16} />}
@@ -165,7 +172,7 @@ export const DashboardShell = ({ title, subtitle, children }: Props) => {
                 )}
               </ActionIcon>
             </Tooltip>
-            {!isAccountant && (
+            {isAdmin && (
               <Tooltip label="Уведомления">
                 <ActionIcon
                   variant="default"
@@ -185,7 +192,7 @@ export const DashboardShell = ({ title, subtitle, children }: Props) => {
                   </Avatar>
                   <Stack gap={0} visibleFrom="sm">
                     <Text size="sm" fw={600} lh={1}>
-                      {isAccountant ? 'Бухгалтер' : 'Админ'}
+                      {roleLabel}
                     </Text>
                     <Text size="xs" c="dimmed">
                       {email}
@@ -195,7 +202,7 @@ export const DashboardShell = ({ title, subtitle, children }: Props) => {
                 </Group>
               </Menu.Target>
               <Menu.Dropdown>
-                {!isAccountant && (
+                {isAdmin && (
                   <>
                     <Menu.Item leftSection={<IconSettings size={14} />}>
                       Настройки
@@ -219,7 +226,7 @@ export const DashboardShell = ({ title, subtitle, children }: Props) => {
       <AppShell.Navbar p="md">
         <AppShell.Section grow component={ScrollArea}>
           <Stack gap={4}>
-            {navItems.filter((item) => !isAccountant || item.availableToAccountant).map((item) => (
+            {navItems.filter((item) => isAdmin || item.also === user.role).map((item) => (
               <NavLink
                 key={item.label}
                 active={item.to === pathname}

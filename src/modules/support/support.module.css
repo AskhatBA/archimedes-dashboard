@@ -1,0 +1,116 @@
+.inbox {
+  display: grid;
+  grid-template-columns: minmax(260px, 26%) minmax(0, 1fr) minmax(310px, 29%);
+  grid-template-rows: minmax(0, 1fr);
+  height: max(490px, calc(100dvh - 167px));
+  overflow: hidden;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-lg);
+  background: var(--mantine-color-body);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-mantine-color-scheme='light'] .inbox {
+  --mantine-color-dimmed: #535d6b;
+  --mantine-color-placeholder: #646f7d;
+}
+
+.queue,
+.dialog {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.queue {
+  border-right: 1px solid var(--mantine-color-default-border);
+}
+
+.rows,
+.profile,
+.messages {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+
+.rows,
+.messages {
+  flex: 1;
+}
+.profile {
+  padding: 16px;
+  border-left: 1px solid var(--mantine-color-default-border);
+}
+
+.row {
+  display: block;
+  width: 100%;
+  padding: 15px 16px;
+  overflow-wrap: anywhere;
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+.row:hover {
+  background: var(--mantine-color-default-hover);
+}
+.row[aria-current='true'] {
+  background: var(--mantine-color-violet-light);
+}
+.row:focus-visible {
+  outline-offset: -3px;
+}
+.empty {
+  grid-column: 2 / -1;
+}
+.dialog .back {
+  display: none;
+}
+
+.messages {
+  display: flex;
+  flex-direction: column-reverse;
+  padding: 18px;
+  gap: 12px;
+  background: var(--mantine-color-default-hover);
+}
+
+.bubble {
+  align-self: flex-start;
+  max-width: 88%;
+  padding: 10px 14px;
+  border-radius: 14px 14px 14px 3px;
+  background: var(--mantine-color-body);
+  overflow-wrap: anywhere;
+}
+
+.bubble[data-staff='true'] {
+  align-self: flex-end;
+  background: var(--mantine-color-violet-light);
+  border-radius: 14px 14px 3px 14px;
+}
+
+@media (max-width: 77em) {
+  .inbox {
+    grid-template-columns: minmax(250px, 32%) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 59em) {
+  .inbox {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .inbox[data-selected='true'] .queue,
+  .empty {
+    display: none;
+  }
+  .dialog .back {
+    display: inline-flex;
+  }
+  .queue {
+    border-right: 0;
+  }
+  .messages {
+    padding: 12px;
+  }
+}

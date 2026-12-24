@@ -180,3 +180,5 @@ export const Patients = () => {
     </Card>
   );
 };
+
+export { SupportPatientPanel } from './components/support-patient-panel';

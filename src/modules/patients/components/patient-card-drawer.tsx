@@ -46,7 +46,7 @@ const Field = ({ label, value, mono }: { label: string; value: string; mono?: bo
     <Text size="xs" c="dimmed" tt="uppercase" fw={600}>
       {label}
     </Text>
-    <Text size="sm" ff={mono ? 'monospace' : undefined} style={{ wordBreak: 'break-all' }}>
+    <Text size="sm" ff={mono ? 'monospace' : undefined} style={{ overflowWrap: 'anywhere' }}>
       {value}
     </Text>
   </Stack>
@@ -91,7 +91,7 @@ const ProgramCard = ({ program }: { program: InsuranceProgram }) => {
   return (
     <Card withBorder radius="md" padding="md">
       <Stack gap="sm">
-        <Group justify="space-between" align="flex-start" wrap="nowrap">
+        <Group justify="space-between" align="flex-start">
           <Stack gap={2}>
             <Text fw={600} size="sm">
               {program.title || 'Без названия'}
@@ -145,9 +145,9 @@ const sortPrograms = (programs: InsuranceProgram[]) =>
     .sort((a, b) => a.rank - b.rank || a.index - b.index)
     .map(({ program }) => program);
 
-const InsuranceSection = ({ patientId }: { patientId: string }) => {
+export const InsuranceSection = ({ patientId, ticketId }: { patientId: string; ticketId?: number }) => {
   const { data, isPending, isError, error, refetch, isFetching } =
-    usePatientInsurancePrograms(patientId);
+    usePatientInsurancePrograms(patientId, ticketId);
 
   return (
     <Stack gap="sm">
