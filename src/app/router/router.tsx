@@ -1,9 +1,12 @@
 import { Center, Loader, Stack, Text } from '@mantine/core';
 import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
+import { canAccess, dashboardPages, firstPage, type DashboardPage } from '@/shared/lib';
+import { AccountsScreen } from '@/screens/accounts';
 import { OverviewScreen } from '@/screens/overview';
 import { MonitoringScreen } from '@/screens/monitoring';
 import { AppointmentsScreen } from '@/screens/appointments';
 import { AuthAttemptsScreen } from '@/screens/auth-attempts';
+import { BroadcastsScreen } from '@/screens/broadcasts';
 import { CheckupsScreen } from '@/screens/checkups';
 import { LogsScreen } from '@/screens/app-logs';
 import { MedAccountScreen } from '@/screens/med-account';
@@ -17,7 +20,24 @@ import { SupportScreen } from '@/screens/support';
 import { SignInScreen } from '@/screens/sign-in';
 import { useAdminSession } from '@/modules/auth';
 
-const Protected = ({ also }: { also?: 'ACCOUNTANT' | 'SUPPORT_MANAGER' }) => {
+const screens = {
+  OVERVIEW: OverviewScreen,
+  SUPPORT: SupportScreen,
+  PATIENTS: PatientsScreen,
+  APPOINTMENTS: AppointmentsScreen,
+  CHECKUPS: CheckupsScreen,
+  PROGRAM_ORDERS: ProgramOrdersScreen,
+  MED_ACCOUNT: MedAccountScreen,
+  PAYMENTS: PaymentsScreen,
+  REFUNDS: RefundsScreen,
+  BROADCASTS: BroadcastsScreen,
+  AUTH_ATTEMPTS: AuthAttemptsScreen,
+  LOGS: LogsScreen,
+  MONITORING: MonitoringScreen,
+  ACCOUNTS: AccountsScreen,
+};
+
+const Protected = ({ page }: { page: DashboardPage }) => {
   const { user, isAuthenticated, isChecking } = useAdminSession();
 
   if (isChecking) {
@@ -37,12 +57,8 @@ const Protected = ({ also }: { also?: 'ACCOUNTANT' | 'SUPPORT_MANAGER' }) => {
     return <Navigate to="/sign-in" replace />;
   }
 
-  if (user.role === 'SUPPORT_MANAGER' && also !== user.role) {
-    return <Navigate to="/support" replace />;
-  }
-
-  if (user.role === 'ACCOUNTANT' && also !== user.role) {
-    return <Navigate to="/payments" replace />;
+  if (!canAccess(user, page)) {
+    return <Navigate to={firstPage(user) ?? '/sign-in'} replace />;
   }
 
   return <Outlet context={user} />;
@@ -55,24 +71,11 @@ export const AppRouter = () => (
     {/* FreedomPay sends the payer back here with pg_order_id in the query string. */}
     <Route path="/payment/success" element={<PaymentResultScreen outcome="success" />} />
     <Route path="/payment/failure" element={<PaymentResultScreen outcome="failure" />} />
-    <Route element={<Protected />}>
-      <Route path="/" element={<OverviewScreen />} />
-      <Route path="/patients" element={<PatientsScreen />} />
-      <Route path="/appointments" element={<AppointmentsScreen />} />
-      <Route path="/checkups" element={<CheckupsScreen />} />
-      <Route path="/med-account" element={<MedAccountScreen />} />
-      <Route path="/program-orders" element={<ProgramOrdersScreen />} />
-      <Route path="/refunds" element={<RefundsScreen />} />
-      <Route path="/auth-attempts" element={<AuthAttemptsScreen />} />
-      <Route path="/logs" element={<LogsScreen />} />
-      <Route path="/monitoring" element={<MonitoringScreen />} />
-    </Route>
-    <Route element={<Protected also="SUPPORT_MANAGER" />}>
-      <Route path="/support" element={<SupportScreen />} />
-    </Route>
-    <Route element={<Protected also="ACCOUNTANT" />}>
-      <Route path="/payments" element={<PaymentsScreen />} />
-    </Route>
+    {dashboardPages.map(({ id, to }) => (
+      <Route key={id} element={<Protected page={id} />}>
+        <Route path={to} Component={screens[id]} />
+      </Route>
+    ))}
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes>
 );

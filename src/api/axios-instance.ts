@@ -19,17 +19,23 @@ axiosInstance.interceptors.request.use((config) => {
   return config;
 });
 
-// A 401 means the token expired or was superseded by a newer login; a 403 means the
-// account is not an admin. Either way the stored session is worthless, so drop it and
-// let `Protected` bounce to /sign-in instead of leaving a dead token in place.
+// A single module can be forbidden to a valid staff account. Only the session
+// probe can reject dashboard access altogether. Ignore replies for a previous login.
 axiosInstance.interceptors.response.use(
   (response) => response,
   (error) => {
     const status = error?.response?.status;
-    const isLoginAttempt = error?.config?.url === ADMIN_LOGIN_PATH;
+    const path = error?.config?.url;
+    const { token, logout } = useAuthStore.getState();
+    const rejected = status === 401 || (status === 403 && path === '/auth/admin/me');
 
-    if (!isLoginAttempt && (status === 401 || status === 403)) {
-      useAuthStore.getState().logout();
+    if (
+      path !== ADMIN_LOGIN_PATH &&
+      rejected &&
+      token &&
+      error?.config?.headers?.Authorization === `Bearer ${token}`
+    ) {
+      logout();
     }
 
     return Promise.reject(error);

@@ -8,7 +8,7 @@ const DEFAULT_MESSAGE = 'Не удалось войти. Попробуйте е
  * indistinguishable — so the wording here stays deliberately vague too.
  */
 const AUTH_ERROR_MESSAGES: Record<string, string> = {
-  INVALID_CREDENTIALS: 'Неверный email или пароль.',
+  INVALID_CREDENTIALS: 'Неверный логин или пароль.',
   TOO_MANY_LOGIN_ATTEMPTS:
     'Слишком много неудачных попыток. Повторите вход через 15 минут.',
   FORBIDDEN: 'У этой учётной записи нет доступа к дашборду.',

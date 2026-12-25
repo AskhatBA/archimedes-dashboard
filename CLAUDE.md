@@ -203,6 +203,20 @@ money there. A row with no `beneficiaryId` is badged "без ID" — MIS did not
 patient when the payment settled, and there is nothing for the insurer's system to be
 credited against until someone looks it up.
 
+### Broadcasts module
+
+`src/modules/broadcasts` ("Рассылки", `/broadcasts`) sends a push to every device with the app
+and lists what was sent. Access is the `BROADCASTS` module.
+
+- Sending cannot be undone, so it goes through a confirmation that shows the text and the
+  device count. The draft's `id` is generated here and kept while the same text is retried
+  after an error: the backend sends one id only once.
+- The server delivers in a queue. The history polls every 2 s while a broadcast on the page is
+  `PENDING` or `SENDING`, and stops once none is.
+- "387 из 430" is devices Firebase accepted the push for, not people who read it.
+- When `audience.isPushConfigured` is `false` the server has no Firebase keys: the form says so
+  and the button is disabled.
+
 ## Conventions
 
 - **Path alias**: `@/` resolves to `src/` (configured in both `vite.config.ts` and `tsconfig.app.json`). Prefer `@/modules/foo` over deep relative paths.

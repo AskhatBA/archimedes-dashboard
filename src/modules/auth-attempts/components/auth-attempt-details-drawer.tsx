@@ -13,7 +13,8 @@ import {
 } from '@mantine/core';
 import { IconCheck, IconCopy, IconListSearch } from '@tabler/icons-react';
 import dayjs from 'dayjs';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useOutletContext } from 'react-router-dom';
+import { canAccess, type AdminUser } from '@/shared/lib';
 import {
   FLOW_LABELS,
   appVersionOf,
@@ -78,6 +79,7 @@ const logsUrl = (search: string) => `/logs?search=${encodeURIComponent(search)}`
 
 export const AuthAttemptDetailsDrawer = ({ attempt, onClose }: Props) => {
   const navigate = useNavigate();
+  const showLogs = canAccess(useOutletContext<AdminUser>(), 'LOGS');
   const metadata = attempt?.metadata ?? {};
   const person = attempt?.iin ?? attempt?.phone ?? null;
   const { upstream } = metadata;
@@ -158,7 +160,7 @@ export const AuthAttemptDetailsDrawer = ({ attempt, onClose }: Props) => {
           <Field label="IP" value={attempt.ipAddress ?? '—'} />
 
           <Group gap="xs">
-            {metadata.reqId && (
+            {showLogs && metadata.reqId && (
               <Button
                 variant="light"
                 color="violet"
@@ -170,7 +172,7 @@ export const AuthAttemptDetailsDrawer = ({ attempt, onClose }: Props) => {
                 Логи этого запроса
               </Button>
             )}
-            {person && (
+            {showLogs && person && (
               <Button
                 variant="default"
                 radius="md"

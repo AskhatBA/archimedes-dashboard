@@ -14,7 +14,7 @@ import { resolveAuthErrorMessage } from '../data';
 import type { AdminLoginValues } from '../types';
 
 const schema = yup.object({
-  email: yup.string().email('Некорректный email').required('Обязательное поле'),
+  email: yup.string().trim().required('Обязательное поле'),
   password: yup.string().required('Обязательное поле'),
 });
 
@@ -51,11 +51,11 @@ export const SignInForm = () => {
           </Alert>
         )}
         <TextInput
-          label="Email"
+          label="Логин или email"
           name="email"
-          type="email"
+          autoCapitalize="none"
           autoComplete="username"
-          placeholder="you@archimedes.kz"
+          placeholder="support или you@archimedes.kz"
           value={formik.values.email}
           onChange={formik.handleChange}
           onBlur={formik.handleBlur}

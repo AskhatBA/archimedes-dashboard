@@ -1,10 +1,12 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import type { DashboardModule } from './dashboard-access';
 
 export type AdminUser = {
   id: string;
   email: string | null;
-  role: 'ADMIN' | 'ACCOUNTANT' | 'SUPPORT_MANAGER';
+  role: 'ADMIN' | 'ACCOUNTANT' | 'SUPPORT_MANAGER' | 'STAFF';
+  modules: DashboardModule[];
 };
 
 type Session = {
