@@ -19,6 +19,7 @@ import dayjs from 'dayjs';
 import { useChangeTicket, useThread } from '../hooks/use-support';
 import { SupportError, type SupportRequest } from '../hooks/use-support-socket';
 import { feedbackLabels, statuses, type Status } from '../types';
+import { MessageImage } from './message-image';
 import styles from '../support.module.css';
 
 const options = Object.entries(statuses).map(([value, { label }]) => ({
@@ -94,6 +95,9 @@ export const Conversation = ({ id, request }: { id: number; request: SupportRequ
           .flatMap((page) => page.messages)
           .map((message) => (
             <div className={styles.bubble} data-staff={!message.fromPatient} key={message.id}>
+              {message.attachmentType?.startsWith('image/') && (
+                <MessageImage ticketId={id} messageId={message.id} />
+              )}
               {message.feedback && (
                 <Group gap="xs" mb={message.text ? 6 : 0}>
                   <Badge color={feedbackLabels[message.feedback].color} tt="none" autoContrast>

@@ -13,7 +13,8 @@ export const feedbackLabels = {
   UNRESOLVED: { label: 'Проблема не решена', color: 'orange' },
 };
 
-type FeedbackDetails = {
+type MessageDetails = {
+  attachmentType?: string | null;
   feedback: keyof typeof feedbackLabels | null;
   rating: number | null;
 };
@@ -27,7 +28,7 @@ export type Ticket = {
   complained: boolean;
 };
 
-export type QueueItem = Ticket & FeedbackDetails & {
+export type QueueItem = Ticket & MessageDetails & {
   patientName: string;
   preview: string;
   fromPatient: boolean;
@@ -37,7 +38,7 @@ export type Queue = { items: QueueItem[]; total: number; totalPages: number };
 
 export type Thread = {
   ticket: Ticket;
-  messages: (FeedbackDetails & {
+  messages: (MessageDetails & {
     id: number;
     text: string;
     createdAt: string;

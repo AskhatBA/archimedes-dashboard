@@ -118,6 +118,8 @@ export const SupportInbox = ({ PatientPanel }: Props) => {
               </Group>
               <Text size="sm" lineClamp={2} c="dimmed" my={6}>
                 {!item.fromPatient && 'Поддержка · '}
+                {item.attachmentType && 'Изображение'}
+                {item.attachmentType && item.preview && ' · '}
                 {item.feedback && feedbackLabels[item.feedback].label}
                 {item.rating && ` · ★ ${item.rating}/5`}
                 {item.feedback && item.preview && ' · '}
