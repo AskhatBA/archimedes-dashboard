@@ -1,23 +1,22 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { axiosInstance } from '@/api';
-import type { OverviewStats, OverviewStatsResponse } from '../types';
+import type { OverviewPeriod, OverviewStatsResponse } from '../types';
 
 /**
- * Overview counters. The endpoint is role-gated on the backend, so a non-admin token
- * gets a 403 here — which the axios interceptor turns into a logout.
+ * Figures behind the overview. Switching the period keeps the previous one on screen until
+ * the new one arrives, and the page refreshes itself: it is often left open as a monitor.
  */
-export const useDashboard = () =>
-  useQuery<OverviewStats>({
-    queryKey: ['dashboard', 'overview'],
-    queryFn: async () => {
-      const { data } = await axiosInstance.get<OverviewStatsResponse>('/stats/overview');
+export const useDashboard = (days: OverviewPeriod) =>
+  useQuery({
+    queryKey: ['dashboard', 'overview', days],
+    queryFn: async ({ signal }) => {
+      const { data } = await axiosInstance.get<OverviewStatsResponse>('/stats/overview', {
+        params: { days },
+        signal,
+      });
 
-      return {
-        totalPatients: data.totalPatients,
-        totalRefundRequests: data.totalRefundRequests,
-        acceptedRefunds: data.acceptedRefunds,
-        totalAppointments: data.totalAppointments,
-        appointmentsToday: data.appointmentsToday,
-      };
+      return data;
     },
+    placeholderData: keepPreviousData,
+    refetchInterval: 60_000,
   });

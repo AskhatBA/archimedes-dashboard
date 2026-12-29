@@ -11,19 +11,19 @@ import {
   ScrollArea,
   Stack,
   Text,
-  TextInput,
   Title,
   Tooltip,
   useMantineColorScheme,
+  useMantineTheme,
 } from '@mantine/core';
-import { useDisclosure } from '@mantine/hooks';
+import { useDisclosure, useLocalStorage, useMediaQuery } from '@mantine/hooks';
 import {
   IconActivityHeartbeat,
-  IconBell,
   IconChevronDown,
+  IconLayoutSidebarLeftCollapse,
+  IconLayoutSidebarLeftExpand,
   IconLogout,
   IconMoonStars,
-  IconSearch,
   IconSettings,
   IconSun,
 } from '@tabler/icons-react';
@@ -38,8 +38,28 @@ type Props = {
   children: ReactNode;
 };
 
+const NAVBAR_WIDTH = 260;
+// Navbar and link padding on both sides of an 18px icon, plus the border: at this width the
+// icons stay exactly where they are in the full menu.
+const NAVBAR_COLLAPSED_WIDTH = 75;
+
 export const DashboardShell = ({ title, subtitle, children }: Props) => {
   const [opened, { toggle }] = useDisclosure();
+  // Every screen mounts its own shell, so the choice lives in storage and is read right away:
+  // otherwise the menu would open and fold again on each navigation.
+  const [isNavbarCollapsed, setNavbarCollapsed] = useLocalStorage({
+    key: 'navbar-collapsed',
+    defaultValue: false,
+    getInitialValueInEffect: false,
+  });
+  const { breakpoints } = useMantineTheme();
+  const isDesktop = useMediaQuery(`(min-width: ${breakpoints.sm})`, true, {
+    getInitialValueInEffect: false,
+  });
+  // On a phone the menu is a full-width overlay behind the burger and always has its labels.
+  const collapsed = isNavbarCollapsed && isDesktop;
+  const collapseLabel = collapsed ? 'Развернуть меню' : 'Свернуть меню';
+  const CollapseIcon = collapsed ? IconLayoutSidebarLeftExpand : IconLayoutSidebarLeftCollapse;
   const { colorScheme, toggleColorScheme } = useMantineColorScheme();
   const logout = useAuthStore((s) => s.logout);
   const user = useOutletContext<AdminUser>();
@@ -69,7 +89,7 @@ export const DashboardShell = ({ title, subtitle, children }: Props) => {
     <AppShell
       header={{ height: 64 }}
       navbar={{
-        width: 260,
+        width: collapsed ? NAVBAR_COLLAPSED_WIDTH : NAVBAR_WIDTH,
         breakpoint: 'sm',
         collapsed: { mobile: !opened },
       }}
@@ -107,15 +127,6 @@ export const DashboardShell = ({ title, subtitle, children }: Props) => {
             </Group>
           </Group>
           <Group gap="sm">
-            {isAdmin && (
-              <TextInput
-                placeholder="Поиск пациентов, врачей…"
-                leftSection={<IconSearch size={16} />}
-                w={280}
-                visibleFrom="md"
-                radius="md"
-              />
-            )}
             <Tooltip label="Сменить тему">
               <ActionIcon
                 variant="default"
@@ -131,18 +142,6 @@ export const DashboardShell = ({ title, subtitle, children }: Props) => {
                 )}
               </ActionIcon>
             </Tooltip>
-            {isAdmin && (
-              <Tooltip label="Уведомления">
-                <ActionIcon
-                  variant="default"
-                  size="lg"
-                  radius="md"
-                  aria-label="Уведомления"
-                >
-                  <IconBell size={18} />
-                </ActionIcon>
-              </Tooltip>
-            )}
             <Menu shadow="md" width={200} position="bottom-end">
               <Menu.Target>
                 <Group gap={8} style={{ cursor: 'pointer' }}>
@@ -183,24 +182,41 @@ export const DashboardShell = ({ title, subtitle, children }: Props) => {
       </AppShell.Header>
 
       <AppShell.Navbar p="md">
-        <AppShell.Section grow component={ScrollArea}>
+        <AppShell.Section grow component={ScrollArea} scrollbars="y">
           <Stack gap={4}>
             {dashboardPages.filter((item) => canAccess(user, item.id)).map((item) => (
-              <NavLink
-                key={item.id}
-                active={item.to === pathname}
-                onClick={() => {
-                  navigate(item.to);
-                  if (opened) toggle();
-                }}
-                label={item.label}
-                leftSection={<item.icon size={18} stroke={1.6} />}
-                color="violet"
-                variant="filled"
-                style={{ borderRadius: 8 }}
-              />
+              <Tooltip key={item.id} label={item.label} position="right" disabled={!collapsed}>
+                <NavLink
+                  active={item.to === pathname}
+                  onClick={() => {
+                    navigate(item.to);
+                    if (opened) toggle();
+                  }}
+                  label={item.label}
+                  leftSection={<item.icon size={18} stroke={1.6} />}
+                  color="violet"
+                  variant="filled"
+                  noWrap
+                  style={{ borderRadius: 8, overflow: 'hidden' }}
+                />
+              </Tooltip>
             ))}
           </Stack>
+        </AppShell.Section>
+        <AppShell.Section visibleFrom="sm" pt="xs">
+          <Tooltip label={collapseLabel} position="right" disabled={!collapsed}>
+            <NavLink
+              component="button"
+              type="button"
+              aria-expanded={!collapsed}
+              onClick={() => setNavbarCollapsed(!isNavbarCollapsed)}
+              label={collapseLabel}
+              leftSection={<CollapseIcon size={18} stroke={1.6} />}
+              noWrap
+              c="dimmed"
+              style={{ borderRadius: 8, overflow: 'hidden' }}
+            />
+          </Tooltip>
         </AppShell.Section>
       </AppShell.Navbar>
 

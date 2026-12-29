@@ -51,6 +51,26 @@ screens → modules → shared / api
 - `axiosInstance` clears the session on 401 or 403, except for the login request. Staff accounts are provisioned on the backend with `npm run db:create-admin` or `npm run db:create-accountant`.
 - Forms use `formik` + `yup`. See `src/screens/sign-in/ui/sign-in-screen.tsx` for the canonical pattern.
 
+### Overview module
+
+`src/modules/dashboard` is the "Обзор" page. One request, `GET /stats/overview?days=7|30|90`,
+feeds all of it; it refetches every minute, because the page is often left open as a monitor.
+
+- The row above the period switch (`Totals`) is the platform as a whole — patients, bookings,
+  refund claims, all-time, plus today's visits — and never follows the period.
+- The period switch scopes the four KPI cards and the two daily charts. "Требует внимания" and
+  "Ближайшие приёмы" are about now and ignore it, except "Оплачено, но не оформлено", which the
+  backend counts within the period because that flag is never cleared.
+- The backend leaves out what the account has no access to: `revenue` is `null` without
+  `PAYMENTS` (no money card, no chart) and `attention` holds only the queues of the account's
+  modules. An empty `attention` means no queue is theirs, so the card is hidden; queues that are
+  all at zero mean "всё разобрано".
+- A queue's wording, icon and page are in `ATTENTION` (`constants.ts`). Refunds for cancelled
+  visits and failed fiscal receipts have no page here, so those rows are not links.
+- Chart colours are the `--overview-*` variables in `dashboard.module.css`, set separately for
+  each theme and checked for colour-blind separation. The revenue legend carries the sums, so no
+  figure depends on telling the colours apart.
+
 ### Check-ups module
 
 `src/modules/checkups` is the catalogue editor for the mobile app's check-up tab. It is the
@@ -202,20 +222,6 @@ their API has no endpoint to credit it yet, so `CREDITED` means a human has post
 money there. A row with no `beneficiaryId` is badged "без ID" — MIS did not resolve the
 patient when the payment settled, and there is nothing for the insurer's system to be
 credited against until someone looks it up.
-
-### Broadcasts module
-
-`src/modules/broadcasts` ("Рассылки", `/broadcasts`) sends a push to every device with the app
-and lists what was sent. Access is the `BROADCASTS` module.
-
-- Sending cannot be undone, so it goes through a confirmation that shows the text and the
-  device count. The draft's `id` is generated here and kept while the same text is retried
-  after an error: the backend sends one id only once.
-- The server delivers in a queue. The history polls every 2 s while a broadcast on the page is
-  `PENDING` or `SENDING`, and stops once none is.
-- "387 из 430" is devices Firebase accepted the push for, not people who read it.
-- When `audience.isPushConfigured` is `false` the server has no Firebase keys: the form says so
-  and the button is disabled.
 
 ## Conventions
 

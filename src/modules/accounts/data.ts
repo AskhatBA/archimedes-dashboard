@@ -11,7 +11,6 @@ export const moduleDescriptions: Record<DashboardModule, string> = {
   MED_ACCOUNT: 'Суммы и обработка пополнений',
   PAYMENTS: 'Просмотр и экспорт в Excel',
   REFUNDS: 'Заявки на возмещение',
-  BROADCASTS: 'Push-уведомления всем пациентам',
   AUTH_ATTEMPTS: 'История входов пациентов',
   LOGS: 'Журнал запросов сервера',
   MONITORING: 'Ошибки и аналитика',

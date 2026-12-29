@@ -6,7 +6,6 @@ import { OverviewScreen } from '@/screens/overview';
 import { MonitoringScreen } from '@/screens/monitoring';
 import { AppointmentsScreen } from '@/screens/appointments';
 import { AuthAttemptsScreen } from '@/screens/auth-attempts';
-import { BroadcastsScreen } from '@/screens/broadcasts';
 import { CheckupsScreen } from '@/screens/checkups';
 import { LogsScreen } from '@/screens/app-logs';
 import { MedAccountScreen } from '@/screens/med-account';
@@ -30,7 +29,6 @@ const screens = {
   MED_ACCOUNT: MedAccountScreen,
   PAYMENTS: PaymentsScreen,
   REFUNDS: RefundsScreen,
-  BROADCASTS: BroadcastsScreen,
   AUTH_ATTEMPTS: AuthAttemptsScreen,
   LOGS: LogsScreen,
   MONITORING: MonitoringScreen,

@@ -42,7 +42,10 @@ export const AccountDrawer = ({ account, onClose, onCreated }: Props) => {
   const form = useFormik<Omit<Account, 'id'>>({
     initialValues: {
       login: account?.login ?? '',
-      modules: account?.modules ?? [],
+      // The server may still return modules this dashboard no longer has.
+      modules: dashboardModules
+        .map(({ id }) => id)
+        .filter((id) => account?.modules.includes(id)),
       enabled: account?.enabled ?? true,
     },
     validationSchema: account ? schema.omit(['login']) : schema,
